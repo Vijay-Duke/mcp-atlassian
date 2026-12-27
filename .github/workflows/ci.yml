@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [18.x, 20.x, 22.x]
+        node-version: [22.x, 24.x, 26.x]
     
     steps:
     - name: Checkout code
@@ -32,11 +32,11 @@ jobs:
       run: npm test
     
     - name: Run test coverage
-      if: matrix.node-version == '20.x'
+      if: matrix.node-version == '24.x'
       run: npm run test:coverage
     
     - name: Upload coverage reports to Codecov
-      if: matrix.node-version == '20.x'
+      if: matrix.node-version == '24.x'
       uses: codecov/codecov-action@v5
       with:
         token: ${{ secrets.CODECOV_TOKEN }}

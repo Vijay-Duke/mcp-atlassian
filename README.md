@@ -33,6 +33,8 @@ A Model Context Protocol (MCP) server for integrating with Atlassian products (C
 
 ## Installation
 
+Use Node.js 22.13 or later on the 22.x line, or Node.js 24 or newer.
+
 ### Option 1: GitHub Packages (Recommended)
 
 First, configure npm to use GitHub Packages for the `@efithor` scope. Add to your `~/.npmrc`:
@@ -449,7 +451,7 @@ This project uses GitHub Actions for continuous integration and deployment.
 #### 🔄 Continuous Integration (`ci.yml`)
 - **Triggers**: Push to main/develop, Pull requests
 - **Jobs**:
-  - **Test**: Runs tests on Node.js 18.x, 20.x, and 22.x
+  - **Test**: Runs tests on Node.js 22.x, 24.x, and 26.x
   - **Build**: Compiles TypeScript and validates the build
   - **Lint**: Type checking and security audit
   - **Validate Package**: Ensures package size and structure

@@ -2,6 +2,8 @@
 src/
 *.ts
 !*.d.ts
+# Source maps point to excluded TypeScript sources
+dist/**/*.map
 
 # Test files
 **/__tests__/
@@ -26,6 +28,7 @@ npm-debug.log*
 *~
 .DS_Store
 .pi/
+.tgrep/
 
 # GitHub / CI / dev config
 .github/
