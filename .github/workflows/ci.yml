@@ -119,15 +119,21 @@ jobs:
     - name: Build package
       run: npm run build
     
-    - name: Pack package
-      run: npm pack --dry-run
-    
-    - name: Check package size
+    - name: Verify package size and production install
       run: |
-        SIZE=$(npm pack --dry-run 2>&1 | grep "unpacked size" | awk '{print $3}')
-        echo "Package unpacked size: $SIZE"
-        # Fail if package is larger than 500KB
-        if [ "${SIZE%??}" -gt 500 ]; then
-          echo "Package size exceeds 500KB limit"
-          exit 1
-        fi
+        npm pack --json --pack-destination "$RUNNER_TEMP" > "$RUNNER_TEMP/pack.json"
+        cd "$RUNNER_TEMP"
+        node --input-type=commonjs <<'NODE'
+        const [{ unpackedSize }] = require('./pack.json');
+        console.log('Unpacked bytes:', unpackedSize);
+        if (unpackedSize > 500000) throw new Error('Package exceeds 500 KB');
+        NODE
+        tarball=$(node -p 'require("./pack.json")[0].filename')
+        mkdir consumer
+        cd consumer
+        npm install --omit=dev --ignore-scripts "../$tarball"
+        node --input-type=module <<'NODE'
+        import assert from 'node:assert/strict';
+        import { sanitizeHtml } from '@efithor/mcp-atlassian/dist/utils/html-sanitizer.js';
+        assert.equal(sanitizeHtml('<p>Ready</p>'), '<p>Ready</p>');
+        NODE

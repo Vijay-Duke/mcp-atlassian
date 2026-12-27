@@ -9,6 +9,7 @@ jobs:
     name: Validate Pull Request
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pull-requests: write
       issues: write
     
@@ -16,7 +17,21 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v7
     
+    - name: Validate dependency PR title
+      if: github.event.pull_request.user.login == 'dependabot[bot]' || github.event.pull_request.user.login == 'renovate[bot]'
+      uses: actions/github-script@v9
+      with:
+        script: |
+          const { title, user } = context.payload.pull_request;
+          const pattern = user.login === 'dependabot[bot]'
+            ? /^chore\(deps(?:-dev)?\): bump .+$/i
+            : /^⬆️ update .+$/i;
+          if (!pattern.test(title)) {
+            core.setFailed('Unexpected dependency update title for ' + user.login);
+          }
+
     - name: Validate PR Title
+      if: github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.user.login != 'renovate[bot]'
       uses: amannn/action-semantic-pull-request@v6
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -41,6 +56,7 @@ jobs:
           starts with an uppercase letter.
     
     - name: Check PR Size
+      if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
       uses: actions/github-script@v9
       with:
         script: |
@@ -82,6 +98,7 @@ jobs:
           }
     
     - name: Auto-label PR
+      if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
       uses: actions/labeler@v7
       with:
         repo-token: "${{ secrets.GITHUB_TOKEN }}"
