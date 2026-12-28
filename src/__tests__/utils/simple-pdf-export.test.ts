@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { SimplePdfExport } from '../../utils/simple-pdf-export.js';
 
 describe('SimplePdfExport', () => {
@@ -7,32 +7,69 @@ describe('SimplePdfExport', () => {
     const baseTitle = 'Test Document';
     const baseUrl = 'https://example.atlassian.net';
 
-    it('should generate basic HTML document', () => {
-      const html = SimplePdfExport.generatePrintableHtml(baseContent, baseTitle, baseUrl);
-
-      expect(html).toContain('<!DOCTYPE html>');
-      expect(html).toContain('<html lang="en">');
-      expect(html).toContain('<title>Test Document</title>');
-      expect(html).toContain('<h1>Test Page</h1>');
-      expect(html).toContain('<p>This is test content.</p>');
+    afterEach(() => {
+      vi.useRealTimers();
     });
 
-    it('should include CSS styles', () => {
+    it.each([
+      {
+        section: 'document content',
+        fragments: [
+          '<title>Test Document</title>',
+          '<h1>Test Page</h1>',
+          '<p>This is test content.</p>',
+        ],
+      },
+      {
+        section: 'print styles',
+        fragments: [
+          '<style>',
+          '@page {',
+          'size: A4;',
+          'margin: 2cm;',
+          "font-family: 'Inter'",
+          '@media print {',
+        ],
+      },
+      {
+        section: 'document header',
+        fragments: [
+          '<div class="document-header">',
+          '<h1 class="document-title">Test Document</h1>',
+        ],
+      },
+      {
+        section: 'HTML structure',
+        fragments: [
+          '<html lang="en">',
+          '<head>',
+          '<meta charset="UTF-8">',
+          '<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+          '</head>',
+          '<body>',
+          '<div class="document-wrapper">',
+          '</body>',
+          '</html>',
+        ],
+      },
+      {
+        section: 'CSS selectors',
+        fragments: [
+          '.document-header',
+          '.document-title',
+          '.document-meta',
+          '.document-content',
+          '.document-footer',
+          '.meta-item',
+          '.document-wrapper',
+        ],
+      },
+    ])('includes the expected $section', ({ fragments }) => {
       const html = SimplePdfExport.generatePrintableHtml(baseContent, baseTitle, baseUrl);
-
-      expect(html).toContain('<style>');
-      expect(html).toContain('@page {');
-      expect(html).toContain('size: A4;');
-      expect(html).toContain('margin: 2cm;');
-      expect(html).toContain("font-family: 'Inter'");
-      expect(html).toContain('@media print {');
-    });
-
-    it('should include document header with title', () => {
-      const html = SimplePdfExport.generatePrintableHtml(baseContent, baseTitle, baseUrl);
-
-      expect(html).toContain('<div class="document-header">');
-      expect(html).toContain('<h1 class="document-title">Test Document</h1>');
+      expect(html).toMatch(/^<!DOCTYPE html>/);
+      for (const fragment of fragments) {
+        expect(html).toContain(fragment);
+      }
     });
 
     it('should include metadata when provided', () => {
@@ -50,6 +87,7 @@ describe('SimplePdfExport', () => {
     });
 
     it('should include export date', () => {
+      vi.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00Z'));
       const html = SimplePdfExport.generatePrintableHtml(baseContent, baseTitle, baseUrl);
 
       expect(html).toContain('📄 Exported:');
@@ -233,38 +271,10 @@ describe('SimplePdfExport', () => {
       expect(html).toContain('href="https://external.com"'); // External URLs unchanged
     });
 
-    it('should include complete HTML structure', () => {
-      const html = SimplePdfExport.generatePrintableHtml(baseContent, baseTitle, baseUrl);
-
-      expect(html).toMatch(/^<!DOCTYPE html>/);
-      expect(html).toContain('<html lang="en">');
-      expect(html).toContain('<head>');
-      expect(html).toContain('<meta charset="UTF-8">');
-      expect(html).toContain(
-        '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
-      );
-      expect(html).toContain('</head>');
-      expect(html).toContain('<body>');
-      expect(html).toContain('<div class="document-wrapper">');
-      expect(html).toContain('</body>');
-      expect(html).toContain('</html>');
-    });
-
-    it('should include all required CSS classes for styling', () => {
-      const html = SimplePdfExport.generatePrintableHtml(baseContent, baseTitle, baseUrl);
-
-      expect(html).toContain('.document-header');
-      expect(html).toContain('.document-title');
-      expect(html).toContain('.document-meta');
-      expect(html).toContain('.document-content');
-      expect(html).toContain('.document-footer');
-      expect(html).toContain('.meta-item');
-      expect(html).toContain('.document-wrapper');
-    });
-
     it('should format dates consistently', () => {
+      const currentDate = new Date('2025-12-31T23:59:59Z');
+      vi.useFakeTimers().setSystemTime(currentDate);
       const html = SimplePdfExport.generatePrintableHtml(baseContent, baseTitle, baseUrl);
-      const currentDate = new Date();
 
       expect(html).toContain(currentDate.toLocaleDateString('en-US', { timeZone: 'UTC' }));
       expect(html).toContain(currentDate.toLocaleString('en-US', { timeZone: 'UTC' }));

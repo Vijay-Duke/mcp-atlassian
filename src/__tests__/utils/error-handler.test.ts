@@ -260,45 +260,23 @@ describe('ErrorHandler', () => {
       expect((result.content[0] as { text: string }).text).toContain('**Retryable**: Yes');
     });
 
-    it('should handle validation errors with capital V as unknown', () => {
-      const validationError = new Error('Validation failed: missing required field');
+    it.each([
+      new Error('Validation failed: missing required field'),
+      new Error('Something went wrong'),
+      'Simple string error',
+    ])('classifies unrecognized errors as unknown (%s)', (error) => {
+      const result = createEnhancedError(error, mockContext);
+      const message = error instanceof Error ? error.message : error;
 
-      const result = createEnhancedError(validationError, mockContext);
-
-      expect((result.content[0] as { text: string }).text).toContain(
-        'An unexpected error occurred'
-      );
-      expect((result.content[0] as { text: string }).text).toContain(
-        'Validation failed: missing required field'
-      );
-      expect((result.content[0] as { text: string }).text).toContain('unknown');
-      expect((result.content[0] as { text: string }).text).toContain('network connection');
-      expect((result.content[0] as { text: string }).text).toContain('**Retryable**: Yes');
-    });
-
-    it('should handle generic Error objects', () => {
-      const genericError = new Error('Something went wrong');
-
-      const result = createEnhancedError(genericError, mockContext);
-
-      expect((result.content[0] as { text: string }).text).toContain(
-        'An unexpected error occurred'
-      );
-      expect((result.content[0] as { text: string }).text).toContain('Something went wrong');
-      expect((result.content[0] as { text: string }).text).toContain('unknown');
-      expect((result.content[0] as { text: string }).text).toContain('network connection');
-    });
-
-    it('should handle non-Error objects', () => {
-      const stringError = 'Simple string error';
-
-      const result = createEnhancedError(stringError, mockContext);
-
-      expect((result.content[0] as { text: string }).text).toContain(
-        'An unexpected error occurred'
-      );
-      expect((result.content[0] as { text: string }).text).toContain('Simple string error');
-      expect((result.content[0] as { text: string }).text).toContain('unknown');
+      expect(result.isError).toBe(true);
+      const [content] = result.content;
+      if (content.type !== 'text') throw new Error('Expected error details as text');
+      const { text } = content;
+      expect(text).toContain('An unexpected error occurred');
+      expect(text).toContain(message);
+      expect(text).toContain('unknown');
+      expect(text).toContain('network connection');
+      expect(text).toContain('**Retryable**: Yes');
     });
 
     it('should handle errors with different response data formats', () => {

@@ -82,47 +82,32 @@ describe('JiraHandlers', () => {
       expect((result.content[0] as any).text).toContain('issueKey cannot be empty');
     });
 
-    it('should accept issue keys with digits in project key', async () => {
-      const mockIssue = {
+    it.each([
+      {
         id: '10010',
         key: 'TEST2-1',
-        fields: {
-          summary: 'Issue in project with digits',
-          description: null,
-          status: { name: 'Open' },
-          priority: { name: 'Medium' },
-          issuetype: { name: 'Task' },
-          assignee: null,
-          reporter: { displayName: 'Devashish' },
-          created: '2024-06-01T00:00:00.000Z',
-          updated: '2024-06-01T00:00:00.000Z',
-          resolutiondate: null,
-          labels: [],
-          components: [],
-        },
-        transitions: [],
-      };
-
-      (mockClient.get as any).mockResolvedValue({ data: mockIssue });
-
-      const result = await handlers.readJiraIssue({ issueKey: 'TEST2-1' });
-      expect(result.isError).toBeFalsy();
-      const data = JSON.parse((result.content[0] as any).text);
-      expect(data.key).toBe('TEST2-1');
-    });
-
-    it('should accept issue keys with multiple digits in project key', async () => {
-      const mockIssue = {
+        summary: 'Issue in project with digits',
+        priority: { name: 'Medium' },
+        issuetype: { name: 'Task' },
+        reporter: { displayName: 'Devashish' },
+      },
+      {
         id: '10011',
         key: 'T2EST3-100',
+        summary: 'Mixed digits in project key',
+        priority: null,
+        issuetype: { name: 'Bug' },
+        reporter: null,
+      },
+    ])('accepts digits in project key $key', async ({ id, key, ...fields }) => {
+      const mockIssue = {
+        id,
+        key,
         fields: {
-          summary: 'Mixed digits in project key',
+          ...fields,
           description: null,
           status: { name: 'Open' },
-          priority: null,
-          issuetype: { name: 'Bug' },
           assignee: null,
-          reporter: null,
           created: '2024-06-01T00:00:00.000Z',
           updated: '2024-06-01T00:00:00.000Z',
           resolutiondate: null,
@@ -132,12 +117,13 @@ describe('JiraHandlers', () => {
         transitions: [],
       };
 
-      (mockClient.get as any).mockResolvedValue({ data: mockIssue });
+      vi.mocked(mockClient.get).mockResolvedValue({ data: mockIssue });
 
-      const result = await handlers.readJiraIssue({ issueKey: 'T2EST3-100' });
+      const result = await handlers.readJiraIssue({ issueKey: key });
       expect(result.isError).toBeFalsy();
-      const data = JSON.parse((result.content[0] as any).text);
-      expect(data.key).toBe('T2EST3-100');
+      const [content] = result.content;
+      if (content.type !== 'text') throw new Error('Expected Jira issue text');
+      expect(JSON.parse(content.text)).toMatchObject({ key });
     });
 
     it('should reject issue keys starting with a digit', async () => {
