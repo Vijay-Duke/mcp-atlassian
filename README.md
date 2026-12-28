@@ -453,7 +453,7 @@ This project uses GitHub Actions for continuous integration and deployment.
 - **Jobs**:
   - **Test**: Runs tests on Node.js 22.x, 24.x, and 26.x
   - **Build**: Compiles TypeScript and validates the build
-  - **Lint**: Type checking and security audit
+  - **Lint**: ESLint, formatting, TypeScript and dependency audit checks
   - **Validate Package**: Ensures package size and structure
 
 #### 📦 Publish to npm (`publish.yml`)

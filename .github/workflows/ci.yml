@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
+  test-matrix:
     name: Test
     runs-on: ubuntu-latest
     strategy:
@@ -46,8 +46,16 @@ jobs:
         fail_ci_if_error: false
         verbose: true
 
+  # Report a stable required check even when the supported Node versions change.
+  test:
+    needs: test-matrix
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all Node versions to pass
+        run: test "${{ needs.test-matrix.result }}" = success
+
   build:
-    name: Build
     runs-on: ubuntu-latest
     needs: test
     
@@ -75,7 +83,6 @@ jobs:
         retention-days: 7
 
   lint:
-    name: Lint & Type Check
     runs-on: ubuntu-latest
     
     steps:
@@ -91,12 +98,14 @@ jobs:
     - name: Install dependencies
       run: npm ci
     
+    - name: Lint and check formatting
+      run: npm run lint && npm run format:check
+
     - name: Type check
       run: npx tsc --noEmit
     
     - name: Check for security vulnerabilities
       run: npm audit --audit-level=moderate
-      continue-on-error: true
 
   validate-package:
     name: Validate Package
