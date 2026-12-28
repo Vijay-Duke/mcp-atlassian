@@ -31,11 +31,11 @@ jobs:
         token: ${{ secrets.GITHUB_TOKEN }}
     
     - name: Setup Node.js
-      uses: actions/setup-node@v5
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: '26.x'
+        package-manager-cache: false
         registry-url: 'https://registry.npmjs.org'
-        cache: 'npm'
     
     - name: Configure Git
       run: |
@@ -53,8 +53,12 @@ jobs:
     
     - name: Bump version (manual trigger)
       if: github.event_name == 'workflow_dispatch'
+      id: package-version
+      env:
+        BUMP: ${{ inputs.version }}
       run: |
-        npm version ${{ github.event.inputs.version }} -m "chore: release v%s [skip ci]"
+        npm version "$BUMP" -m "chore: release v%s [skip ci]"
+        echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
         git push origin main --follow-tags
     
     - name: Publish to npm
