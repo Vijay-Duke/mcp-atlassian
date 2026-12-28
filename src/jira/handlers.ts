@@ -166,7 +166,6 @@ export class JiraHandlers {
 
     let nextPageToken: string | undefined = undefined;
     let isLast = false;
-    let lastToken: string | undefined = undefined;
     let safety = 0;
 
     while (!isLast && collected.length < desiredEnd) {
@@ -197,7 +196,7 @@ export class JiraHandlers {
 
       collected.push(...page.issues);
       isLast = page.isLast;
-      lastToken = nextPageToken;
+      const lastToken = nextPageToken;
       nextPageToken = page.nextPageToken;
 
       // Defensive termination: token missing/unchanged or empty page.

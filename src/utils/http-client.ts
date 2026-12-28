@@ -11,17 +11,12 @@ export function createAtlassianClient(): AxiosInstance {
     throw new Error('Missing required environment variables');
   }
 
-  // Validate baseURL format
-  try {
-    const url = new URL(baseURL);
-    if (!['http:', 'https:'].includes(url.protocol)) {
-      throw new Error('Base URL must use http or https protocol');
-    }
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('protocol')) {
-      throw error; // Re-throw protocol errors
-    }
+  const url = URL.parse(baseURL);
+  if (!url) {
     throw new Error('Invalid ATLASSIAN_BASE_URL format');
+  }
+  if (!['http:', 'https:'].includes(url.protocol)) {
+    throw new Error('Base URL must use http or https protocol');
   }
 
   // Validate email format
