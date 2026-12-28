@@ -8,12 +8,12 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
+  test-matrix:
     name: Test
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [18.x, 20.x, 22.x]
+        node-version: [22.x, 24.x, 26.x]
     
     steps:
     - name: Checkout code
@@ -32,11 +32,11 @@ jobs:
       run: npm test
     
     - name: Run test coverage
-      if: matrix.node-version == '20.x'
+      if: matrix.node-version == '24.x'
       run: npm run test:coverage
     
     - name: Upload coverage reports to Codecov
-      if: matrix.node-version == '20.x'
+      if: matrix.node-version == '24.x'
       uses: codecov/codecov-action@v5
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
@@ -46,8 +46,16 @@ jobs:
         fail_ci_if_error: false
         verbose: true
 
+  # Report a stable required check even when the supported Node versions change.
+  test:
+    needs: test-matrix
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all Node versions to pass
+        run: test "${{ needs.test-matrix.result }}" = success
+
   build:
-    name: Build
     runs-on: ubuntu-latest
     needs: test
     
@@ -75,7 +83,6 @@ jobs:
         retention-days: 7
 
   lint:
-    name: Lint & Type Check
     runs-on: ubuntu-latest
     
     steps:
@@ -91,12 +98,14 @@ jobs:
     - name: Install dependencies
       run: npm ci
     
+    - name: Lint and check formatting
+      run: npm run lint && npm run format:check
+
     - name: Type check
       run: npx tsc --noEmit
     
     - name: Check for security vulnerabilities
       run: npm audit --audit-level=moderate
-      continue-on-error: true
 
   validate-package:
     name: Validate Package
@@ -119,15 +128,21 @@ jobs:
     - name: Build package
       run: npm run build
     
-    - name: Pack package
-      run: npm pack --dry-run
-    
-    - name: Check package size
+    - name: Verify package size and production install
       run: |
-        SIZE=$(npm pack --dry-run 2>&1 | grep "unpacked size" | awk '{print $3}')
-        echo "Package unpacked size: $SIZE"
-        # Fail if package is larger than 500KB
-        if [ "${SIZE%??}" -gt 500 ]; then
-          echo "Package size exceeds 500KB limit"
-          exit 1
-        fi
+        npm pack --json --pack-destination "$RUNNER_TEMP" > "$RUNNER_TEMP/pack.json"
+        cd "$RUNNER_TEMP"
+        node --input-type=commonjs <<'NODE'
+        const [{ unpackedSize }] = require('./pack.json');
+        console.log('Unpacked bytes:', unpackedSize);
+        if (unpackedSize > 500000) throw new Error('Package exceeds 500 KB');
+        NODE
+        tarball=$(node -p 'require("./pack.json")[0].filename')
+        mkdir consumer
+        cd consumer
+        npm install --omit=dev --ignore-scripts "../$tarball"
+        node --input-type=module <<'NODE'
+        import assert from 'node:assert/strict';
+        import { sanitizeHtml } from '@efithor/mcp-atlassian/dist/utils/html-sanitizer.js';
+        assert.equal(sanitizeHtml('<p>Ready</p>'), '<p>Ready</p>');
+        NODE

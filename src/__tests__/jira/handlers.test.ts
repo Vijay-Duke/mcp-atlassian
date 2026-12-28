@@ -269,6 +269,30 @@ describe('JiraHandlers', () => {
       });
     });
 
+    it('stops offset pagination when Jira repeats the cursor', async () => {
+      vi.mocked(mockClient.get)
+        .mockResolvedValueOnce({
+          data: { issues: [{ key: 'TEST-1', fields: {} }], nextPageToken: 'cursor' },
+        })
+        .mockResolvedValueOnce({
+          data: { issues: [{ key: 'TEST-2', fields: {} }], nextPageToken: 'cursor' },
+        });
+      vi.mocked(mockClient.post).mockResolvedValue({ data: { count: 2 } });
+
+      const result = await handlers.searchJiraIssues({
+        jql: 'project = TEST',
+        startAt: 1,
+        maxResults: 5,
+      });
+
+      expect(mockClient.get).toHaveBeenCalledTimes(2);
+      expect(result.isError).toBeFalsy();
+      expect(JSON.parse((result.content[0] as any).text)).toMatchObject({
+        isLast: true,
+        issues: [{ key: 'TEST-2' }],
+      });
+    });
+
     it('should handle complex JQL queries', async () => {
       const complexJql =
         'project = TEST AND status in (Open, "In Progress") AND assignee = currentUser() ORDER BY priority DESC';

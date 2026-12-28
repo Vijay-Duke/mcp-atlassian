@@ -1,151 +1,68 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { confluenceTools } from '../confluence/tools.js';
+import { jiraTools } from '../jira/tools.js';
 
-// Mock all the dependencies to prevent execution issues
-vi.mock('@modelcontextprotocol/sdk/server/index.js', () => ({
-  Server: vi.fn(() => ({
-    setRequestHandler: vi.fn(),
-    connect: vi.fn(),
-  })),
-}));
+describe('Atlassian MCP server', () => {
+  const client = new Client({ name: 'test-client', version: '1.0.0' });
+  const get = vi.fn();
 
-vi.mock('@modelcontextprotocol/sdk/server/stdio.js', () => ({
-  StdioServerTransport: vi.fn(),
-}));
+  beforeAll(async () => {
+    vi.stubEnv('ATLASSIAN_BASE_URL', 'https://test.atlassian.net');
+    vi.stubEnv('ATLASSIAN_EMAIL', 'test@example.com');
+    vi.stubEnv('ATLASSIAN_API_TOKEN', 'test-token');
 
-vi.mock('../utils/http-client.js', () => ({
-  createAtlassianClient: vi.fn(() => ({ defaults: { baseURL: 'https://test.atlassian.net' } })),
-}));
+    // Exercise real SDK negotiation and tool registration without opening stdio or making requests.
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    vi.doMock('@modelcontextprotocol/sdk/server/stdio.js', () => ({
+      StdioServerTransport: function StdioServerTransport() {
+        return serverTransport;
+      },
+    }));
+    vi.doMock('../utils/http-client.js', () => ({
+      createAtlassianClient: () => ({ get, defaults: { baseURL: process.env.ATLASSIAN_BASE_URL } }),
+    }));
 
-vi.mock('../confluence/handlers.js', () => ({
-  ConfluenceHandlers: vi.fn().mockImplementation(() => ({
-    getConfluenceCurrentUser: vi.fn(),
-    getConfluenceUser: vi.fn(),
-    readConfluencePage: vi.fn(),
-    searchConfluencePagesByUser: vi.fn(),
-    listUserConfluencePages: vi.fn(),
-    listUserConfluenceAttachments: vi.fn(),
-    searchConfluencePages: vi.fn(),
-    listConfluenceSpaces: vi.fn(),
-    getConfluenceSpace: vi.fn(),
-    listConfluenceAttachments: vi.fn(),
-    downloadConfluenceAttachment: vi.fn(),
-    uploadConfluenceAttachment: vi.fn(),
-    downloadConfluencePageComplete: vi.fn(),
-    createConfluencePage: vi.fn(),
-    updateConfluencePage: vi.fn(),
-    listConfluencePageChildren: vi.fn(),
-    listConfluencePageAncestors: vi.fn(),
-    addConfluenceComment: vi.fn(),
-    findConfluenceUsers: vi.fn(),
-    getConfluenceLabels: vi.fn(),
-    addConfluenceLabels: vi.fn(),
-    exportConfluencePage: vi.fn(),
-    getMyRecentConfluencePages: vi.fn(),
-    getConfluencePagesMentioningMe: vi.fn(),
-  })),
-}));
-
-vi.mock('../jira/handlers.js', () => ({
-  JiraHandlers: vi.fn().mockImplementation(() => ({
-    getJiraCurrentUser: vi.fn(),
-    readJiraIssue: vi.fn(),
-    searchJiraIssues: vi.fn(),
-    listJiraProjects: vi.fn(),
-    createJiraIssue: vi.fn(),
-    addJiraComment: vi.fn(),
-    listJiraBoards: vi.fn(),
-    listJiraSprints: vi.fn(),
-    getJiraSprint: vi.fn(),
-    getMyTasksInCurrentSprint: vi.fn(),
-    getMyOpenIssues: vi.fn(),
-    getJiraUser: vi.fn(),
-    searchJiraIssuesByUser: vi.fn(),
-    listUserJiraIssues: vi.fn(),
-    getUserJiraActivity: vi.fn(),
-    getUserJiraWorklog: vi.fn(),
-  })),
-}));
-
-vi.mock('../confluence/tools.js', () => ({
-  confluenceTools: [
-    {
-      name: 'test_confluence_tool',
-      description: 'Test tool',
-      inputSchema: { type: 'object', properties: {} },
-    },
-  ],
-}));
-
-vi.mock('../jira/tools.js', () => ({
-  jiraTools: [
-    {
-      name: 'test_jira_tool',
-      description: 'Test tool',
-      inputSchema: { type: 'object', properties: {} },
-    },
-  ],
-}));
-
-describe('AtlassianMCPServer Module', () => {
-  const originalEnv = process.env;
-
-  beforeEach(() => {
-    // Set up valid environment for all tests
-    process.env = {
-      ...originalEnv,
-      ATLASSIAN_BASE_URL: 'https://test.atlassian.net',
-      ATLASSIAN_EMAIL: 'test@example.com',
-      ATLASSIAN_API_TOKEN: 'test-token',
-    };
-    vi.resetModules();
-    vi.clearAllMocks();
-  });
-
-  afterEach(() => {
-    process.env = originalEnv;
-  });
-
-  it('should import without throwing errors when environment is valid', async () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    expect(async () => {
+    // The CLI installs process-wide exit handlers. Keep the test worker's handlers intact.
+    const on = vi.spyOn(process, 'on').mockReturnValue(process);
+    try {
       await import('../index.js');
-    }).not.toThrow();
-
-    consoleSpy.mockRestore();
+    } finally {
+      on.mockRestore();
+    }
+    await client.connect(clientTransport);
   });
 
-  it('should create required instances when imported', async () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    await import('../index.js');
-
-    const { Server } = await import('@modelcontextprotocol/sdk/server/index.js');
-    const { createAtlassianClient } = await import('../utils/http-client.js');
-    const { ConfluenceHandlers } = await import('../confluence/handlers.js');
-    const { JiraHandlers } = await import('../jira/handlers.js');
-
-    expect(Server).toHaveBeenCalled();
-    expect(createAtlassianClient).toHaveBeenCalled();
-    expect(ConfluenceHandlers).toHaveBeenCalled();
-    expect(JiraHandlers).toHaveBeenCalled();
-
-    consoleSpy.mockRestore();
+  afterAll(async () => {
+    vi.unstubAllEnvs();
+    vi.doUnmock('@modelcontextprotocol/sdk/server/stdio.js');
+    vi.doUnmock('../utils/http-client.js');
+    await client.close();
   });
 
-  it('should set up tools from both Confluence and Jira', async () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  it('announces its name and tool capability', () => {
+    expect(client.getServerVersion()?.name).toBe('mcp-atlassian');
+    expect(client.getServerCapabilities()?.tools).toBeDefined();
+  });
 
-    await import('../index.js');
+  it('lists every Confluence and Jira tool exactly once', async () => {
+    const { tools } = await client.listTools();
+    const names = tools.map((tool) => tool.name);
+    expect(names.sort()).toEqual(
+      [...confluenceTools, ...jiraTools].map((tool) => tool.name).sort()
+    );
+    expect(new Set(names).size).toBe(names.length);
+  });
 
-    const { confluenceTools } = await import('../confluence/tools.js');
-    const { jiraTools } = await import('../jira/tools.js');
-
-    expect(confluenceTools).toBeDefined();
-    expect(jiraTools).toBeDefined();
-    expect(Array.isArray(confluenceTools)).toBe(true);
-    expect(Array.isArray(jiraTools)).toBe(true);
-
-    consoleSpy.mockRestore();
+  it.each([
+    ['get_jira_current_user', '/rest/api/3/myself'],
+    ['get_confluence_current_user', '/api/user/current'],
+  ])('routes %s to its Atlassian endpoint', async (name, endpoint) => {
+    get.mockResolvedValueOnce({ data: { displayName: 'Example User', accountId: 'example' } });
+    const result = await client.callTool({ name, arguments: {} });
+    expect(get).toHaveBeenLastCalledWith(endpoint);
+    expect(result.isError).not.toBe(true);
+    expect(JSON.stringify(result.content)).toContain('Example User');
   });
 });
