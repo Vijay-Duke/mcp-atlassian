@@ -33,7 +33,7 @@ A Model Context Protocol (MCP) server for integrating with Atlassian products (C
 
 ## Installation
 
-Use Node.js 22.13 or later on the 22.x line, or Node.js 24 or newer.
+Use Node.js 22.22.2 or later on 22.x, 24.15.0 or later on 24.x, or 26.0.0 or newer. These are the versions supported by jsdom 31.
 
 ### Option 1: GitHub Packages (Recommended)
 
@@ -81,7 +81,7 @@ npm install github:Efithor/mcp-atlassian
 
 ### Environment Variables
 
-Create a `.env` file in the root directory:
+Set these variables in your MCP client or shell. For a local build, you can keep them in a private `.env` file instead.
 
 ```env
 ATLASSIAN_BASE_URL=https://yourdomain.atlassian.net
@@ -89,12 +89,20 @@ ATLASSIAN_EMAIL=your-email@example.com
 ATLASSIAN_API_TOKEN=your-api-token
 ```
 
+The server reads the process environment. To load a local file explicitly after building, run:
+
+```bash
+node --env-file=.env dist/index.js
+```
+
+Keep the file out of version control. Values supplied by the client or shell take precedence.
+
 ### Getting API Token
 
 1. Log in to [Atlassian Account Settings](https://id.atlassian.com/manage-profile/security/api-tokens)
 2. Click "Create API token"
 3. Give it a label and copy the token
-4. Use this token in your `.env` file
+4. Set `ATLASSIAN_API_TOKEN` in your chosen environment.
 
 ### MCP Settings Configuration
 
@@ -383,6 +391,8 @@ The server automatically converts between Markdown and Confluence's storage form
 - **Markdown**: Clean Markdown with YAML frontmatter, includes metadata and embedded images
 
 ## Development
+
+The start and development commands below expect exported credentials.
 
 ```bash
 # Run in development mode with console logging
