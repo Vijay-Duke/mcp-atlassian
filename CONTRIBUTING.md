@@ -80,21 +80,21 @@ test: add tests for Jira handlers
    npm install
    ```
 
-3. Copy environment example:
+3. For local server runs, copy the environment example.
    ```bash
    cp .env.example .env
    ```
 
-4. Add your Atlassian credentials to `.env`
+4. Add your Atlassian credentials to `.env` and keep the file private.
 
 5. Run tests:
    ```bash
    npm test
    ```
 
-6. Run in development mode:
+6. Run in development mode with the local file, or use `npm run dev` with exported credentials.
    ```bash
-   npm run dev
+   MCP_SERVER_MODE=false node --env-file=.env --import tsx src/index.ts
    ```
 
 ## Testing

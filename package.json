@@ -50,7 +50,6 @@
     "@modelcontextprotocol/sdk": "^1.32.3",
     "axios": "^1.23.0",
     "dompurify": "^3.5.2",
-    "dotenv": "^17.4.2",
     "form-data": "^4.0.7",
     "https-proxy-agent": "^7.0.6",
     "jsdom": "^31.3.0",
@@ -73,6 +72,6 @@
     "vitest": "^4.1.12"
   },
   "engines": {
-    "node": "^22.13.0 || >=24"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   }
 }
