@@ -154,10 +154,6 @@ autolabeler:
 
 # Template for the release body
 template: |
-  ## 📋 Summary
-  
-  $CHANGES
-  
   ## 🎯 What's Changed
   
   $CHANGES
@@ -192,13 +188,11 @@ template: |
   **Full Changelog**: https://github.com/Vijay-Duke/mcp-atlassian/compare/$PREVIOUS_TAG...v$RESOLVED_VERSION
 
 # Configuration for pull request sorting
-sort-by: created
+sort-by: date
 sort-direction: descending
 
 # Configuration for contributor recognition
 no-contributors-template: 'No contributors for this release'
-contributors:
-  thanks: 'Thanks to '
 
 # Replacers for PR titles (remove conventional commit prefixes for cleaner notes)
 replacers:
