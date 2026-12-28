@@ -38,6 +38,11 @@
       "groupName": "TypeScript packages"
     },
     {
+      "description": "Keep TypeScript within the supported peer range of typescript-eslint 8.77",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1.0"
+    },
+    {
       "description": "Group test packages",
       "matchPackagePatterns": ["vitest", "@vitest", "jest", "@jest"],
       "groupName": "Test packages"
